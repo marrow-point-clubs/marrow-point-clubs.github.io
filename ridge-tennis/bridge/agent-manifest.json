@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "ridge_tennis"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
