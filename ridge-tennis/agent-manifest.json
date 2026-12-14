@@ -1,0 +1,79 @@
+{
+  "brand": "Ridge Tennis & Padel Assistant",
+  "networks": [
+    {
+      "name": "ridge_tennis",
+      "front_man": "ridge_tennis_assistant",
+      "hocon": "./ridge_tennis.network.json",
+      "description": "Finds free tennis and padel courts at Ridge Tennis & Padel in Marrow Point, with prices, and holds one for you to pay at the desk.",
+      "tags": [
+        "agentified-website",
+        "sports",
+        "booking"
+      ],
+      "sample_queries": [
+        "Is a court free tomorrow evening for 90 minutes?",
+        "What does an indoor court cost on Saturday morning?",
+        "Hold the 19:00 court for me, the name is Sam.",
+        "Can I pay online or book a lesson?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://openrouter.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other sites may run this network; holds they ask for open in this club's own window."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "ridge_tennis",
+    "front_man": "ridge_tennis_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#7a3d0c"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "ridge_tennis",
+        "front_man": "ridge_tennis_assistant",
+        "aliases": [
+          "ridge_tennis",
+          "ridge_tennis_assistant"
+        ],
+        "url": "ridge_tennis"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_club_info", "find_free_slots",
+      "hold_court",
+      "request_hold"
+    ]
+  }
+}

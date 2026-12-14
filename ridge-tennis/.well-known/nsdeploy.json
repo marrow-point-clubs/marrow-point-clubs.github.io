@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "ridge_tennis",
+      "front_man": "ridge_tennis_assistant",
+      "aliases": [
+        "ridge_tennis",
+        "ridge_tennis_assistant"
+      ],
+      "url": "ridge_tennis"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
