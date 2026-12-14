@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "harbour_padel",
+      "front_man": "harbour_padel_assistant",
+      "aliases": [
+        "harbour_padel",
+        "harbour_padel_assistant"
+      ],
+      "url": "harbour_padel"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
