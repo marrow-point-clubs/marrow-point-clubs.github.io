@@ -10,12 +10,28 @@ export class ClubStore {
   static DURATIONS = [60, 90, 120];
   static BOOKING_DAYS = 14;
 
-  constructor(now = new Date(), holds = []) {
+  constructor(now = new Date(), holds = ClubStore.saved(now)) {
     this.now = now;
-    this.holds = holds;     // holds made in this browser tab (a real club would keep them on its server)
+    this.holds = holds;     // holds made in this browser (a club with a server would keep them there)
     this.version = 0;
   }
 
+  // ---------- holds kept in this browser, on the club's own site ----------
+  static storageKey() { return `club-holds-${CLUB.seed}`; }
+
+  /** Holds made earlier in this browser, from today on. The name for the court sheet is never saved. */
+  static saved(now = new Date()) {
+    try {
+      const list = JSON.parse(localStorage.getItem(ClubStore.storageKey()) || "[]");
+      return Array.isArray(list) ? list.filter((h) => h && typeof h.code === "string" && h.date >= ClubStore.isoDate(now)) : [];
+    } catch { return []; } // no storage: in a test, or blocked by the browser
+  }
+
+  save() {
+    try { localStorage.setItem(ClubStore.storageKey(), JSON.stringify(this.holds.map(({ name, ...rest }) => rest))); } catch { /* the hold still counts in this window */ }
+  }
+
+  static sports() { return [...new Set(CLUB.courts.map((c) => c.sport))]; }
   static courtIds() { return CLUB.courts.map((c) => c.id); }
 
   /** Public facts, the same ones the page shows. */
@@ -67,8 +83,13 @@ export class ClubStore {
   }
 
   // ---------- availability ----------
-  /** A fixed pattern of league games, lessons and member bookings, the same for every visitor. */
+  /** The club's own bookings, then for the made-up clubs a fixed pattern of games and lessons. The same for every visitor. */
   static takenByClub(courtId, date, startMin) {
+    for (const b of CLUB.bookings || []) {
+      const day = b.date ? b.date === date : b.weekday === ClubStore.weekday(date);
+      if (day && (!b.courtId || b.courtId === courtId) && startMin >= ClubStore.toMinutes(b.from) && startMin < ClubStore.toMinutes(b.to)) return true;
+    }
+    if (!CLUB.busyPercent) return false;
     let h = 2166136261;
     for (const ch of `${CLUB.seed}|${courtId}|${date}|${Math.floor(startMin / 60)}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     return ((h >>> 0) % 100) < CLUB.busyPercent;
@@ -91,7 +112,7 @@ export class ClubStore {
   }
 
   /** Free start times for each court on a date, optionally inside a time window. */
-  findFreeSlots({ date, durationMinutes = 60, startAfter, endBefore, indoorOnly = false }) {
+  findFreeSlots({ date, durationMinutes = 60, startAfter, endBefore, indoorOnly = false, sport }) {
     const problem = this.dateProblem(date);
     if (problem) return { ok: false, reason: problem };
     if (!ClubStore.DURATIONS.includes(durationMinutes)) return { ok: false, reason: `Courts are booked for ${ClubStore.DURATIONS.join(", ")} minutes.` };
@@ -101,12 +122,13 @@ export class ClubStore {
     const courts = [];
     for (const court of CLUB.courts) {
       if (indoorOnly && !court.indoor) continue;
+      if (sport && court.sport !== sport) continue;
       const starts = [];
       for (let m = from; m + durationMinutes <= to; m += ClubStore.SLOT_MINUTES) {
         const start = ClubStore.toHHMM(m);
         if (this.free(court.id, date, start, durationMinutes)) starts.push({ start, end: ClubStore.toHHMM(m + durationMinutes), price: this.price(court.id, date, start, durationMinutes) });
       }
-      courts.push({ courtId: court.id, court: court.name, indoor: court.indoor, surface: court.surface, free: starts });
+      courts.push({ courtId: court.id, court: court.name, sport: court.sport, indoor: court.indoor, surface: court.surface, free: starts });
     }
     return { ok: true, club: CLUB.name, date, durationMinutes, currency: CLUB.prices.currency, opening: { open, close }, courts };
   }
@@ -137,9 +159,27 @@ export class ClubStore {
       price: this.price(courtId, date, start, durationMinutes), currency: CLUB.prices.currency,
       payment: "Pay at the desk when you arrive.", cancellation: CLUB.cancellation,
     };
-    this.holds.push({ courtId, date, start, durationMinutes, code, name: name.trim() });
+    this.holds.push({ courtId, court: receipt.court, date, start, end: receipt.end, durationMinutes, price: receipt.price, code, name: name.trim() });
     this.version += 1;
+    this.save();
     return receipt;
+  }
+
+  /** Gives a held court back. Returns {ok:true} or {ok:false, reason}. */
+  release(code) {
+    const at = this.holds.findIndex((h) => h.code === code);
+    if (at < 0) return { ok: false, reason: "There is no hold with that code in this browser." };
+    this.holds.splice(at, 1);
+    this.version += 1;
+    this.save();
+    return { ok: true, code };
+  }
+
+  /** An email to the club's desk with the hold, for a club without a booking server. "" when the club gave no address. */
+  static deskEmail(receipt, name) {
+    if (!CLUB.deskEmail) return "";
+    const lines = [`Code: ${receipt.code}`, `Court: ${receipt.court}`, `When: ${receipt.date} ${receipt.start}-${receipt.end}`, `Price: ${receipt.price.toFixed(2)} ${receipt.currency}`, `Name: ${name.trim()}`];
+    return `mailto:${encodeURIComponent(CLUB.deskEmail).replace("%40", "@")}?subject=${encodeURIComponent(`Court hold ${receipt.code}`)}&body=${encodeURIComponent(lines.join("\n"))}`;
   }
 
   summaryLines({ courtId, date, start, durationMinutes }) {

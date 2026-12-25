@@ -16,8 +16,8 @@ import { CALLERS } from "./callers.js";
  * Shares one write, made in one call, with the rules the page's own form uses.
  *
  * The window starts a fresh store, like a fresh page, so it cannot see what the visitor
- * did on the site's page, such as a basket. A site with no server keeps the change only
- * in this window. A real site sends it to its own server in submit.
+ * did on the site's page, such as a basket. Without a server, the store keeps the hold in
+ * this browser on the club's own site. A club with a server sends it there in submit.
  */
 export class WriteWindow {
   /**
@@ -159,7 +159,7 @@ export class WriteWindow {
     const intro = WriteWindow.element("section", "", "intro");
     intro.append(
       WriteWindow.element("h1", "Hold a court"),
-      WriteWindow.element("p", `The assistant on ${state.caller} asked us to do this for you. Type your details here, not in the chat. When you confirm, its chat gets the reference and what was done, not your details.`),
+      WriteWindow.element("p", `${state.caller} asked us to hold this court for you. This is our own page, so type your name here. When you confirm, ${state.caller} gets the hold code and what was held, not your name.`),
     );
     return intro;
   }
@@ -268,6 +268,8 @@ export class WriteWindow {
       return;
     }
     state.done = true;
+    const email = ClubStore.deskEmail(done, details.name);
+    if (email) window.location.href = email; // opens the visitor's email app; this window stays
     box.replaceChildren(WriteWindow.confirmation(state, done));
     state.resolve(WriteWindow.result(done));
   }
@@ -307,8 +309,8 @@ export class WriteWindow {
     const box = WriteWindow.element("section", "", "confirmation");
     box.append(
       WriteWindow.element("h2", "Done"),
-      WriteWindow.element("p", `Your hold code is ${done.code}: ${done.court}, ${done.date} ${done.start}–${done.end}, ${done.price.toFixed(2)} EUR at the desk.`),
-      WriteWindow.element("p", `This window closes now. The chat on ${state.caller} shows the reference too.`),
+      WriteWindow.element("p", `Your hold code is ${done.code}: ${done.court}, ${done.date} ${done.start}–${done.end}, ${done.price.toFixed(2)} ${done.currency} at the desk.`),
+      WriteWindow.element("p", `This window closes now. ${state.caller} shows the code too, and so does our own page.`),
     );
     return box;
   }
@@ -327,7 +329,7 @@ export class WriteWindow {
     const notice = WriteWindow.element("section", "", "panel");
     notice.append(
       WriteWindow.element("h2", "Cancelled"),
-      WriteWindow.element("p", `Nothing was done. This window closes now, and the chat on ${state.caller} carries on.`),
+      WriteWindow.element("p", `Nothing was held. This window closes now, and you're back on ${state.caller}.`),
     );
     box.replaceChildren(notice);
     state.resolve({

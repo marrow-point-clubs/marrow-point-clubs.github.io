@@ -55,3 +55,26 @@ test("the bridge registers its reads for every site and its write for named call
   assert.ok(!byName.request_hold.callerOrigins.includes("*"));
   assert.ok(!("name" in byName.request_hold.inputSchema.properties), "the agent never handles the visitor's name");
 });
+
+test("a hold survives a reload, without the visitor's name, and can be given back", () => {
+  const kept = new Map();
+  globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) };
+  try {
+    const s = new ClubStore(NOW);
+    const court = s.findFreeSlots({ date: tomorrow }).courts.find((c) => c.free.length), slot = court.free[0];
+    const receipt = s.hold({ courtId: court.courtId, date: tomorrow, start: slot.start, durationMinutes: 60, name: "Samira Example" });
+    assert.ok(![...kept.values()].join().includes("Samira"));
+    const later = new ClubStore(NOW);
+    assert.equal(later.free(court.courtId, tomorrow, slot.start, 60), false);
+    assert.equal(later.release(receipt.code).ok, true);
+    assert.equal(new ClubStore(NOW).free(court.courtId, tomorrow, slot.start, 60), true);
+    assert.equal(new ClubStore(new Date("2026-12-20T09:00:00Z")).holds.length, 0, "old holds are dropped");
+  } finally { delete globalThis.localStorage; }
+});
+
+test("a search can ask for one sport", () => {
+  for (const sport of ClubStore.sports()) {
+    const r = new ClubStore(NOW).findFreeSlots({ date: tomorrow, sport });
+    assert.ok(r.courts.length && r.courts.every((c) => c.sport === sport));
+  }
+});

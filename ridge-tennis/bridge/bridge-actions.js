@@ -47,6 +47,7 @@ class BridgeActions {
           startAfter: { type: "string", minLength: 5, maxLength: 5, description: "Earliest start, HH:MM, optional." },
           endBefore: { type: "string", minLength: 5, maxLength: 5, description: "Latest end, HH:MM, optional." },
           indoorOnly: { type: "boolean", description: "Only indoor courts. Optional." },
+          sport: { type: "string", enum: ClubStore.sports(), description: "Only courts for this sport. Optional." },
         },
       },
       execute: (args) => ({ ...new ClubStore(new Date()).findFreeSlots(args), page: BridgeActions.PAGE }),

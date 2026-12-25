@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "old_mill_squash",
+      "front_man": "old_mill_squash_assistant",
+      "aliases": [
+        "old_mill_squash",
+        "old_mill_squash_assistant"
+      ],
+      "url": "old_mill_squash"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

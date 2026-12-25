@@ -30,6 +30,7 @@ dialog { border: 0; border-radius: 16px; padding: 22px; max-width: 440px; width:
 dialog::backdrop { background: rgba(10, 30, 35, .45); }
 dialog label { display: grid; gap: 4px; margin: 12px 0; font-size: 14px; }
 .actions { display: flex; gap: 10px; margin-top: 12px; }
+.small-button { padding: 3px 10px; font-size: 13px; margin-left: 6px; }
 .foot { color: var(--muted); font-size: 13px; padding-bottom: 30px; }
 /* write-window (bridge) pages */
 header .brand { display: inline-block; }
